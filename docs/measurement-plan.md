@@ -32,7 +32,7 @@ All events are sent from `frontend/src/lib/analytics.ts`. No event carries perso
 | `cta_click` | Click on a secondary button, such as View Case Studies | Same as above | No |
 | `click_email` | Click on an email link | `link_location`, `page_path` | No |
 | `click_phone` | Click on a phone link | `link_location`, `page_path` | No |
-| `click_whatsapp` | Click on a WhatsApp link (`wa.me` and similar). The site has no WhatsApp link yet, so this stays at zero until one is added. | `link_location`, `page_path` | No |
+| `click_whatsapp` | Click on a WhatsApp link (`wa.me` and similar). The only one is on the digital business card at `/card` (`link_location` = `card`). | `link_location`, `page_path` | No |
 | `service_page_view` | A service detail page opens | `service` (slug), `service_name` | No |
 | `service_page_engagement` | The reader scrolled half the service page, or stayed 30 seconds with the tab visible; once per view | `service`, `trigger` | No |
 | `project_view` | A case-study page opens | `project` (slug), `project_type` | No |
@@ -182,4 +182,3 @@ Below the tiles: a time series of organic sessions and search clicks, and a sepa
 
 **Worth adding later**
 - Store the visitor's first landing page, referrer and UTM values with each lead in the admin. That would let the admin list itself say which leads came from search, without relying on GA4.
-- Add a WhatsApp link if the business number is on WhatsApp; `click_whatsapp` is already tracked.

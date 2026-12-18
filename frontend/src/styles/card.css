@@ -1,0 +1,464 @@
+/*
+ * Digital business card (/card). One phone-sized screen in the brand's dark palette, the same in
+ * light and dark site themes: it is a brand object people show and share, like a printed card.
+ */
+
+html:has(.bcard-page),
+html:has(.bcard-page) body {
+  background: #05080f;
+  color-scheme: dark;
+}
+
+.bcard-page {
+  --bc-bg: #05080f;
+  --bc-card: #0a1328;
+  --bc-card-2: #0c1730;
+  --bc-line: rgba(255, 255, 255, 0.08);
+  --bc-line-strong: rgba(255, 255, 255, 0.14);
+  --bc-text: #e8edf6;
+  --bc-muted: #94a2bc;
+  --bc-heading: #ffffff;
+  --bc-cyan: #45c8f5;
+  --bc-blue: #2f7bff;
+  --bc-tile: rgba(255, 255, 255, 0.04);
+  --bc-tile-hover: rgba(255, 255, 255, 0.08);
+  --bc-grad: linear-gradient(155deg, #54cdf6 0%, #2f7bff 48%, #1e54d6 100%);
+  --bc-focus: 0 0 0 2px #05080f, 0 0 0 4px var(--bc-cyan);
+
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: max(20px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+  color: var(--bc-text);
+  background:
+    radial-gradient(ellipse 80% 40% at 50% -6%, rgba(47, 123, 255, 0.28), transparent 62%),
+    radial-gradient(ellipse 50% 30% at 100% 30%, rgba(69, 200, 245, 0.08), transparent 60%),
+    radial-gradient(ellipse 50% 30% at 0% 75%, rgba(47, 123, 255, 0.08), transparent 60%),
+    var(--bc-bg);
+}
+
+@media (min-height: 860px) and (min-width: 720px) {
+  .bcard-page {
+    align-content: center;
+  }
+}
+
+.bcard {
+  position: relative;
+  width: min(100%, 440px);
+  overflow: hidden;
+  border: 1px solid var(--bc-line);
+  border-radius: 28px;
+  background: linear-gradient(180deg, var(--bc-card-2), var(--bc-card) 40%);
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bcard {
+    animation: bcard-in 0.6s cubic-bezier(0.16, 0.84, 0.36, 1) both;
+  }
+
+  @keyframes bcard-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+
+.bcard :focus-visible {
+  outline: none;
+  box-shadow: var(--bc-focus);
+}
+
+/* ── Header ── */
+
+.bcard-head {
+  position: relative;
+  padding: 0 24px 4px;
+  text-align: center;
+}
+
+.bcard-cover {
+  height: 104px;
+  margin: 0 -24px;
+  background:
+    linear-gradient(180deg, transparent 40%, var(--bc-card-2)),
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 22px 22px,
+    radial-gradient(ellipse 70% 120% at 50% 0%, rgba(84, 205, 246, 0.45), transparent 70%),
+    linear-gradient(155deg, #12306b, #0c1f4a 60%, var(--bc-card-2));
+}
+
+.bcard-logo {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin: -52px auto 0;
+  position: relative;
+  border: 1px solid var(--bc-line-strong);
+  border-radius: 24px;
+  background: linear-gradient(160deg, #0f1d3a, #070c18);
+  box-shadow:
+    0 18px 40px -18px rgba(47, 123, 255, 0.8),
+    0 0 0 6px var(--bc-card-2);
+}
+
+.bcard-logo img {
+  width: 46px;
+  height: auto;
+}
+
+.bcard-eyebrow {
+  margin: 18px 0 6px;
+  color: var(--bc-cyan);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.bcard-head h1 {
+  margin: 0;
+  color: var(--bc-heading);
+  font-size: clamp(1.7rem, 7vw, 2rem);
+  line-height: 1.1;
+}
+
+.bcard-tagline {
+  margin: 8px 0 0;
+  color: var(--bc-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.bcard-lede {
+  max-width: 32ch;
+  margin: 10px auto 0;
+  color: var(--bc-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* ── Save contact ── */
+
+.bcard-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  margin: 22px 20px 0;
+  border-radius: 16px;
+  background: var(--bc-grad);
+  color: #fff;
+  font-family: var(--font-sora), sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 14px 32px -12px rgba(47, 123, 255, 0.75);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+.bcard-save:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 18px 40px -12px rgba(47, 123, 255, 0.9);
+}
+
+.bcard-save:active {
+  transform: scale(0.985);
+}
+
+/* ── Quick actions ── */
+
+.bcard-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 20px 0;
+}
+
+.bcard-actions a {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 4px 12px;
+  border: 1px solid var(--bc-line);
+  border-radius: 16px;
+  background: var(--bc-tile);
+  color: var(--bc-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.bcard-actions a:hover {
+  background: var(--bc-tile-hover);
+  border-color: var(--bc-line-strong);
+}
+
+.bcard-actions a:active {
+  transform: scale(0.97);
+}
+
+.bcard-action-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(69, 200, 245, 0.12);
+  color: var(--bc-cyan);
+}
+
+.bcard-action-icon--wa {
+  background: rgba(37, 211, 102, 0.14);
+  color: #3ddc84;
+}
+
+@media (max-width: 340px) {
+  .bcard-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ── Details ── */
+
+.bcard-details {
+  margin: 20px 20px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--bc-line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.bcard-details li + li {
+  border-top: 1px solid var(--bc-line);
+}
+
+.bcard-details a,
+.bcard-details li > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 14px;
+  color: var(--bc-text);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.bcard-details li:first-child a {
+  border-radius: 17px 17px 0 0;
+}
+
+.bcard-details li:last-child > * {
+  border-radius: 0 0 17px 17px;
+}
+
+.bcard-details a {
+  transition: background 0.2s ease;
+}
+
+.bcard-details a:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.bcard-details small {
+  display: block;
+  margin-bottom: 1px;
+  color: var(--bc-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bcard-detail-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: 1px;
+  border-radius: 11px;
+  background: rgba(47, 123, 255, 0.14);
+  color: var(--bc-cyan);
+}
+
+/* ── Social ── */
+
+.bcard-social {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bcard-social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--bc-line);
+  border-radius: 999px;
+  background: var(--bc-tile);
+  color: var(--bc-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.bcard-social a:hover {
+  background: var(--bc-tile-hover);
+  border-color: var(--bc-line-strong);
+}
+
+/* ── Share ── */
+
+.bcard-share {
+  margin: 22px 20px 0;
+  padding: 22px 18px 18px;
+  border: 1px solid var(--bc-line);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(47, 123, 255, 0.14), transparent 70%),
+    rgba(255, 255, 255, 0.02);
+  text-align: center;
+}
+
+.bcard-share h2 {
+  margin: 0 0 16px;
+  color: var(--bc-heading);
+  font-size: 1.05rem;
+}
+
+.bcard-qr {
+  position: relative;
+  width: min(208px, 70%);
+  margin: 0 auto;
+  padding: 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 40px -22px rgba(69, 200, 245, 0.6);
+}
+
+.bcard-qr-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bcard-qr-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 23%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 3px #fff;
+  transform: translate(-50%, -50%);
+}
+
+.bcard-qr-logo img {
+  width: 58%;
+  height: auto;
+}
+
+.bcard-share-hint {
+  margin: 14px auto 0;
+  max-width: 30ch;
+  color: var(--bc-muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.bcard-share-hint strong {
+  color: var(--bc-text);
+  font-weight: 600;
+}
+
+.bcard-share-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.bcard-btn {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--bc-line-strong);
+  border-radius: 14px;
+  background: var(--bc-tile);
+  color: var(--bc-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.bcard-btn:hover {
+  background: var(--bc-tile-hover);
+}
+
+.bcard-share-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--bc-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.bcard-share-status:empty {
+  display: none;
+}
+
+/* ── Footer ── */
+
+.bcard-foot {
+  padding: 18px 20px 22px;
+  text-align: center;
+}
+
+.bcard-foot a {
+  color: var(--bc-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(148, 162, 188, 0.4);
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.bcard-foot a:hover {
+  color: var(--bc-text);
+}

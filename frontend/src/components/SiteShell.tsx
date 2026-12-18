@@ -48,6 +48,12 @@ function DesktopEffects({ pathname }: { pathname: string }) {
   );
 }
 
+/**
+ * Single-screen pages (the digital business card): analytics only, with no header, footer, ads,
+ * WebGL background or custom cursor around them.
+ */
+const BARE_PATHS = new Set(["/card"]);
+
 type SiteShellProps = {
   children: ReactNode;
 };
@@ -58,6 +64,18 @@ export function SiteShell({ children }: SiteShellProps) {
 
   if (isAdmin) {
     return <>{children}</>;
+  }
+
+  if (BARE_PATHS.has(pathname)) {
+    return (
+      <>
+        <SeoJsonLd />
+        <AnalyticsListener />
+        <AhrefsScript />
+        <ClarityScript />
+        {children}
+      </>
+    );
   }
 
   return (
