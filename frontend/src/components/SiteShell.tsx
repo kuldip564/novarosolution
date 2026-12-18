@@ -49,8 +49,8 @@ function DesktopEffects({ pathname }: { pathname: string }) {
 }
 
 /**
- * Single-screen pages (the digital business card): analytics only, with no header, footer, ads,
- * WebGL background or custom cursor around them.
+ * Single-screen pages (the digital business card): analytics only, with no header, footer, ads
+ * or WebGL background around them. The card adds the site cursor itself (card/CardCursor).
  */
 const BARE_PATHS = new Set(["/card"]);
 

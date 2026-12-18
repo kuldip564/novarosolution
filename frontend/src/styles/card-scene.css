@@ -1,0 +1,487 @@
+/*
+ * 3D background for /card (components/card/CardScene.tsx). Fixed behind the content, so the
+ * scene stays in view while the card scrolls over it, and drifts up at depth-dependent speeds as
+ * the page scrolls (parallax: see "Scroll" at the end). The objects are Blender renders
+ * (scripts/card-3d); the rings, light and floor are CSS. Motion only runs without
+ * prefers-reduced-motion; otherwise everything rests in place.
+ */
+
+.bscene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Full-screen layers that drift as one: the light, the far sky and the near sky. */
+.bscene-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── Soft light ── */
+
+.bscene-orb {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.bscene-orb--a {
+  top: -18vh;
+  left: 50%;
+  width: min(900px, 160vw);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(47, 123, 255, 0.26), transparent 62%);
+  transform: translateX(-50%);
+}
+
+.bscene-orb--b {
+  bottom: -30vh;
+  right: -30vw;
+  width: min(800px, 140vw);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(69, 200, 245, 0.12), transparent 62%);
+}
+
+/* ── Specks: one element each, drawn with box-shadows placed in vw / vh ── */
+
+.bscene-specks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+}
+
+.bscene-specks--far {
+  opacity: 0.6;
+}
+
+/* ── Gyroscope of rings, centred behind the 3D card ── */
+
+.bscene-gyro {
+  position: absolute;
+  top: calc(max(24px, env(safe-area-inset-top)) + 100px);
+  left: 50%;
+  width: min(520px, 128vw);
+  aspect-ratio: 1;
+  perspective: 1100px;
+  transform: translate(-50%, -50%);
+}
+
+.bscene-gyro-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(14deg) rotateY(-18deg);
+}
+
+.bscene-ring {
+  --tx: 72deg;
+  --ty: 0deg;
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(143, 228, 255, 0.24);
+  border-radius: 50%;
+  box-shadow:
+    0 0 24px rgba(69, 200, 245, 0.08),
+    inset 0 0 24px rgba(69, 200, 245, 0.06);
+  transform: rotateX(var(--tx)) rotateY(var(--ty)) rotateZ(0deg);
+}
+
+/* A small light riding each ring, so the rings read as orbits. */
+.bscene-ring::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8fe4ff;
+  box-shadow: 0 0 12px 2px rgba(69, 200, 245, 0.8);
+}
+
+.bscene-ring--2 {
+  --tx: 64deg;
+  --ty: 58deg;
+  inset: 7%;
+  border-color: rgba(47, 123, 255, 0.3);
+}
+
+.bscene-ring--3 {
+  --tx: -58deg;
+  --ty: -50deg;
+  inset: 15%;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+
+/* ── Objects rendered in Blender: code, AI chip, growth chart, phone, cloud ── */
+
+.bscene-obj {
+  --r: 0deg;
+  position: absolute;
+  rotate: var(--r);
+}
+
+/* The wrapper drifts with the scroll; the image floats inside it. */
+.bscene-obj img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 26px rgba(2, 6, 18, 0.55));
+}
+
+/*
+ * Phones: the code symbol and the AI chip sit either side of the "tap to flip" hint, in the
+ * open strip between the card and the panel, and the cloud at the bottom. The chart and the
+ * phone wait below the screen and rise into view as the page scrolls. --under is the card's
+ * bottom edge: page padding plus the card's height (it is 0.582 of its width).
+ */
+.bscene {
+  --under: calc(24px + min(100vw - 28px, 440px) * 0.582);
+}
+
+.bscene-obj--chart {
+  top: 112vh;
+  right: -40px;
+  width: 124px;
+}
+
+.bscene-obj--phone {
+  --r: -8deg;
+  top: 136vh;
+  left: -22px;
+  width: 70px;
+}
+
+.bscene-obj--code {
+  --r: -10deg;
+  top: calc(var(--under) + 6px);
+  left: -24px;
+  width: 78px;
+}
+
+.bscene-obj--chip {
+  --r: 8deg;
+  top: calc(var(--under) - 8px);
+  right: -30px;
+  width: 84px;
+}
+
+.bscene-obj--cloud {
+  --r: 4deg;
+  bottom: 6%;
+  right: -30px;
+  width: 128px;
+}
+
+/* Tablets: room in the margins for all five. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .bscene-obj--phone {
+    --r: -6deg;
+    top: 56%;
+    left: 3%;
+    width: 92px;
+  }
+
+  .bscene-obj--chart {
+    top: 70%;
+    right: 2%;
+    width: 150px;
+  }
+
+  .bscene-obj--code {
+    top: 15%;
+    left: 3%;
+    width: 128px;
+  }
+
+  .bscene-obj--chip {
+    top: 9%;
+    right: 3%;
+    width: 112px;
+  }
+
+  .bscene-obj--cloud {
+    right: 4%;
+    width: 140px;
+  }
+}
+
+/* ── Grid floor: the grid slides toward you as the page scrolls (it is six cells taller) ── */
+
+.bscene-floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: -2px;
+  height: 58vh;
+  transform: perspective(420px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 80%);
+}
+
+.bscene-floor::before {
+  content: "";
+  position: absolute;
+  inset: -336px 0 0;
+  background:
+    linear-gradient(rgba(69, 200, 245, 0.2) 1px, transparent 1px) 50% 100% / 56px 56px,
+    linear-gradient(90deg, rgba(69, 200, 245, 0.2) 1px, transparent 1px) 50% 100% / 56px 56px;
+}
+
+.bscene-floor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 40% 60% at 50% 100%, rgba(47, 123, 255, 0.35), transparent 70%);
+}
+
+
+/* ── Wide screens: all five objects in the space beside the card ── */
+
+@media (min-width: 900px) {
+  .bscene-gyro {
+    top: calc(24px + 165px);
+    width: 700px;
+  }
+
+  .bscene-obj--code {
+    --r: -8deg;
+    top: 13%;
+    left: max(-30px, calc(50% - 560px));
+    width: 200px;
+  }
+
+  .bscene-obj--phone {
+    --r: -6deg;
+    top: 43%;
+    left: calc(50% - 420px);
+    width: 112px;
+    opacity: 0.9;
+  }
+
+  .bscene-obj--cloud {
+    --r: 0deg;
+    top: auto;
+    right: auto;
+    bottom: 6%;
+    left: max(16px, calc(50% - 590px));
+    width: 180px;
+    opacity: 0.85;
+  }
+
+  .bscene-obj--chip {
+    --r: 6deg;
+    top: 9%;
+    right: calc(50% - 470px);
+    width: 150px;
+    opacity: 0.9;
+  }
+
+  .bscene-obj--chart {
+    --r: 0deg;
+    top: 46%;
+    right: max(-40px, calc(50% - 630px));
+    width: 230px;
+  }
+}
+
+/* ── Motion ── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .bscene-gyro-inner {
+    animation: bscene-gyro 60s linear infinite;
+  }
+
+  .bscene-ring {
+    animation: bscene-ring 26s linear infinite;
+  }
+
+  .bscene-ring--2 {
+    animation-duration: 34s;
+    animation-direction: reverse;
+  }
+
+  .bscene-ring--3 {
+    animation-duration: 42s;
+  }
+
+  .bscene-obj img {
+    animation: bscene-float 10s ease-in-out infinite;
+  }
+
+  .bscene-obj--chip img {
+    animation-duration: 12s;
+    animation-delay: -4s;
+  }
+
+  .bscene-obj--chart img {
+    animation-duration: 11s;
+    animation-delay: -7s;
+  }
+
+  .bscene-obj--phone img {
+    animation-duration: 9s;
+    animation-delay: -2s;
+  }
+
+  .bscene-obj--cloud img {
+    animation-duration: 13s;
+    animation-delay: -9s;
+  }
+
+  .bscene-specks--near {
+    animation: bscene-twinkle 5s ease-in-out infinite alternate;
+  }
+
+  .bscene-specks--far {
+    animation: bscene-twinkle 7s ease-in-out -3s infinite alternate;
+  }
+
+  @keyframes bscene-gyro {
+    to {
+      transform: rotateX(14deg) rotateY(342deg);
+    }
+  }
+
+  @keyframes bscene-ring {
+    to {
+      transform: rotateX(var(--tx)) rotateY(var(--ty)) rotateZ(360deg);
+    }
+  }
+
+  /* Bob up and lean a little, then settle back. */
+  @keyframes bscene-float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-16px) rotate(4deg);
+    }
+  }
+
+  @keyframes bscene-twinkle {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+}
+
+/*
+ * ── Scroll ──
+ * Each layer travels --travel (up) and turns --spin over the whole scroll of the page, nearer
+ * layers further, so the scene keeps its depth while it moves. With CSS scroll-driven
+ * animations the GPU ties this to the scroll directly; elsewhere SceneScroll.tsx sets
+ * data-scroll="js" and the scroll progress --bscene-p, and the same animation is paused at
+ * that point.
+ */
+
+.bscene-layer--light {
+  --travel: -10vh;
+}
+
+.bscene-layer--far {
+  --travel: -16vh;
+}
+
+.bscene-layer--near {
+  --travel: -30vh;
+}
+
+.bscene-gyro {
+  --travel: -48vh;
+}
+
+.bscene-obj--code {
+  --travel: -55vh;
+  --spin: -16deg;
+}
+
+.bscene-obj--chip {
+  --travel: -60vh;
+  --spin: 20deg;
+}
+
+.bscene-obj--cloud {
+  --travel: -38vh;
+  --spin: 10deg;
+}
+
+.bscene-obj--chart {
+  --travel: -62vh;
+  --spin: -10deg;
+}
+
+.bscene-obj--phone {
+  --travel: -80vh;
+  --spin: 14deg;
+}
+
+/* Wider screens scroll a shorter way, so the objects move less and stay spread out at the end. */
+@media (min-width: 600px) {
+  .bscene-obj--code {
+    --travel: -30vh;
+  }
+
+  .bscene-obj--chip {
+    --travel: -40vh;
+  }
+
+  .bscene-obj--phone {
+    --travel: -24vh;
+  }
+
+  .bscene-obj--chart {
+    --travel: -30vh;
+  }
+
+  .bscene-obj--cloud {
+    --travel: -20vh;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bscene-drift {
+    to {
+      translate: 0 var(--travel, 0);
+      rotate: calc(var(--r, 0deg) + var(--spin, 0deg));
+    }
+  }
+
+  @keyframes bscene-floor {
+    to {
+      translate: 0 336px;
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .bscene-drift {
+      animation: bscene-drift linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .bscene-floor::before {
+      animation: bscene-floor linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  .bscene[data-scroll="js"] .bscene-drift,
+  .bscene[data-scroll="js"] .bscene-floor::before {
+    animation: bscene-drift 1s linear both paused;
+    animation-delay: calc(var(--bscene-p, 0) * -1s);
+  }
+
+  .bscene[data-scroll="js"] .bscene-floor::before {
+    animation-name: bscene-floor;
+  }
+}

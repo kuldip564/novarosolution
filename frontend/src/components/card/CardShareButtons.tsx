@@ -1,18 +1,21 @@
 "use client";
 
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Copy, QrCode, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CARD_FLIP_EVENT, type CardFlipDetail } from "./Card3D";
 
 type CardShareButtonsProps = {
   url: string;
+  /** id of the 3D card, which shows the QR code on its back. */
+  cardId: string;
   title: string;
   text: string;
 };
 
 const subscribeNever = () => () => {};
 
-/** The phone's own share sheet where there is one (most phones), plus copying the link. */
-export function CardShareButtons({ url, title, text }: CardShareButtonsProps) {
+/** Show the QR code (on the 3D card's back), the phone's own share sheet where there is one, and copy link. */
+export function CardShareButtons({ url, cardId, title, text }: CardShareButtonsProps) {
   const canShare = useSyncExternalStore(
     subscribeNever,
     () => typeof navigator.share === "function",
@@ -48,8 +51,18 @@ export function CardShareButtons({ url, title, text }: CardShareButtonsProps) {
     }
   }, [copy, text, title, url]);
 
+  const showQr = useCallback(() => {
+    window.dispatchEvent(new CustomEvent<CardFlipDetail>(CARD_FLIP_EVENT, { detail: { side: "back" } }));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(cardId)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }, [cardId]);
+
   return (
     <div className="bcard-share-btns">
+      <button type="button" className="bcard-btn bcard-btn--wide" onClick={showQr} data-cta>
+        <QrCode aria-hidden size={18} />
+        Show QR code
+      </button>
       {canShare && (
         <button type="button" className="bcard-btn" onClick={share} data-cta>
           <Share2 aria-hidden size={18} />

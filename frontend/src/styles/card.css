@@ -1,6 +1,7 @@
 /*
  * Digital business card (/card). One phone-sized screen in the brand's dark palette, the same in
  * light and dark site themes: it is a brand object people show and share, like a printed card.
+ * On top sits a CSS 3D card (components/card/Card3D.tsx) over a perspective grid floor.
  */
 
 html:has(.bcard-page),
@@ -24,47 +25,481 @@ html:has(.bcard-page) body {
   --bc-tile-hover: rgba(255, 255, 255, 0.08);
   --bc-grad: linear-gradient(155deg, #54cdf6 0%, #2f7bff 48%, #1e54d6 100%);
   --bc-focus: 0 0 0 2px #05080f, 0 0 0 4px var(--bc-cyan);
+  --bc-ease: cubic-bezier(0.16, 0.84, 0.36, 1);
 
+  position: relative;
   min-height: 100dvh;
   display: grid;
   justify-items: center;
   align-content: start;
-  padding: max(20px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+  padding: max(24px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+  overflow-x: clip;
   color: var(--bc-text);
   background:
-    radial-gradient(ellipse 80% 40% at 50% -6%, rgba(47, 123, 255, 0.28), transparent 62%),
+    radial-gradient(ellipse 80% 40% at 50% -6%, rgba(47, 123, 255, 0.3), transparent 62%),
     radial-gradient(ellipse 50% 30% at 100% 30%, rgba(69, 200, 245, 0.08), transparent 60%),
-    radial-gradient(ellipse 50% 30% at 0% 75%, rgba(47, 123, 255, 0.08), transparent 60%),
     var(--bc-bg);
 }
 
-@media (min-height: 860px) and (min-width: 720px) {
+@media (min-height: 900px) and (min-width: 720px) {
   .bcard-page {
     align-content: center;
   }
 }
 
-.bcard {
+.bcard-wrap {
   position: relative;
+  z-index: 1;
   width: min(100%, 440px);
-  overflow: hidden;
-  border: 1px solid var(--bc-line);
-  border-radius: 28px;
-  background: linear-gradient(180deg, var(--bc-card-2), var(--bc-card) 40%);
+}
+
+/* ── 3D card ──
+ * stage (perspective, pointer area) > float (idle bob) > tilt (pointer / gyro) > flipper > faces.
+ * Nothing in the chain may set overflow, opacity, filter or mask: any of those flattens the 3D.
+ */
+
+.bcard3d {
+  --rx: 0;
+  --ry: 0;
+  --mx: 50%;
+  --my: 50%;
+
+  position: relative;
+  padding: 6px 4px 0;
+  perspective: 1000px;
+  container-type: inline-size;
+}
+
+.bcard3d-float,
+.bcard3d-tilt,
+.bcard3d-flipper,
+.bcard3d-face {
+  transform-style: preserve-3d;
+}
+
+.bcard3d-float {
+  /* Resting pose: a slight turn so the depth shows before anyone touches it. */
+  transform: rotateX(7deg) rotateY(-9deg);
+  transition: transform 0.8s var(--bc-ease);
+}
+
+.bcard3d[data-tilting] .bcard3d-float,
+.bcard3d[data-motion] .bcard3d-float {
+  transform: none;
+}
+
+.bcard3d-tilt {
+  position: relative;
+  aspect-ratio: 1.75;
+  transform: rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg));
+  transition: transform 0.7s var(--bc-ease);
+}
+
+.bcard3d[data-tilting] .bcard3d-tilt,
+.bcard3d[data-motion] .bcard3d-tilt {
+  transition: transform 0.12s linear;
+}
+
+.bcard3d-flipper {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.9s var(--bc-ease);
+}
+
+.bcard3d[data-flipped] .bcard3d-flipper {
+  transform: rotateY(180deg);
+}
+
+.bcard3d-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* Every layer hides its own back too: with preserve-3d, a face's backface-visibility does not
+ * hide children that have their own transform. */
+.bcard3d-face > * {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0.1px);
+}
+
+.bcard3d-back {
+  transform: rotateY(180deg);
+}
+
+.bcard3d-surface,
+.bcard3d-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+/* Navy stock with the site's fine grid and blue light, like the homepage panels. */
+.bcard3d-surface {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 18px 18px,
+    radial-gradient(ellipse 70% 90% at 100% 0%, rgba(84, 205, 246, 0.4), transparent 60%),
+    radial-gradient(ellipse 60% 80% at 0% 100%, rgba(30, 84, 214, 0.5), transparent 65%),
+    linear-gradient(150deg, #13306a 0%, #0b1a3d 55%, #081230 100%);
   box-shadow:
-    0 30px 80px -30px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.bcard3d-surface--back {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 18px 18px,
+    radial-gradient(ellipse 80% 100% at 0% 0%, rgba(84, 205, 246, 0.3), transparent 60%),
+    linear-gradient(210deg, #0f2556 0%, #0a1736 60%, #081230 100%);
+}
+
+/* Light catching the surface: follows the pointer or the phone's tilt. */
+.bcard3d-face > .bcard3d-glare {
+  background:
+    radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.26), transparent 45%),
+    linear-gradient(
+      115deg,
+      transparent 30%,
+      rgba(143, 228, 255, 0.1) 45%,
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 62%
+    );
+  transform: translateZ(1px);
+}
+
+.bcard3d-row {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bcard3d-face > .bcard3d-top {
+  top: 11%;
+  transform: translateZ(30px);
+}
+
+.bcard3d-logo {
+  width: max(20px, 6.6cqi);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+
+.bcard3d-nfc {
+  color: rgba(214, 226, 245, 0.72);
+}
+
+.bcard3d-face > .bcard3d-id {
+  position: absolute;
+  top: 52%;
+  left: 8%;
+  right: 8%;
+  transform: translateY(-50%) translateZ(26px);
+}
+
+/* The site's eyebrow: Sora caps with a short rule in front. */
+.bcard3d-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 clamp(4px, 2cqi, 9px);
+  color: #8fe4ff;
+  font-family: var(--font-sora), sans-serif;
+  font-size: clamp(0.52rem, 2.5cqi, 0.68rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.bcard3d-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.bcard3d-id h1 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-sora), sans-serif;
+  font-size: clamp(1.45rem, 8.4cqi, 2.25rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+/* Accent word in the brand gradient, as on the homepage headline. */
+.bcard3d-grad {
+  color: transparent;
+  background: linear-gradient(120deg, #8fe4ff 0%, #45c8f5 40%, #2f7bff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+}
+
+.bcard3d-tagline {
+  margin: clamp(4px, 2cqi, 9px) 0 0;
+  color: rgba(232, 237, 246, 0.8);
+  font-size: clamp(0.72rem, 3.4cqi, 0.92rem);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.bcard3d-face > .bcard3d-meta {
+  bottom: 10%;
+  color: rgba(214, 226, 245, 0.72);
+  font-size: clamp(0.62rem, 2.8cqi, 0.78rem);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  transform: translateZ(16px);
+}
+
+/* Back: the QR code, raised off the surface. */
+.bcard3d-face > .bcard3d-backbody {
+  position: absolute;
+  inset: 13% 10%;
+  display: flex;
+  align-items: center;
+  gap: 5cqi;
+  transform: translateZ(24px);
+}
+
+.bcard-qr {
+  position: relative;
+  flex: none;
+  height: 100%;
+  aspect-ratio: 1;
+  padding: 3.2%;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+}
+
+.bcard-qr-code,
+.bcard-qr-code svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bcard-qr-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 23%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff;
+  transform: translate(-50%, -50%);
+}
+
+.bcard-qr-logo img {
+  width: 58%;
+  height: auto;
+}
+
+.bcard3d-backtext {
+  min-width: 0;
+}
+
+.bcard3d-backtext p {
+  margin: 6px 0 0;
+}
+
+.bcard3d-backtext p:first-child {
+  margin-top: 0;
+}
+
+.bcard3d-backtitle {
+  color: #fff;
+  font-family: var(--font-sora), sans-serif;
+  font-size: clamp(0.9rem, 4.6cqi, 1.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.bcard3d-backurl {
+  color: var(--bc-cyan);
+  font-size: clamp(0.66rem, 3cqi, 0.82rem);
+  font-weight: 600;
+}
+
+.bcard3d-backnote {
+  color: rgba(232, 237, 246, 0.65);
+  font-size: clamp(0.62rem, 2.8cqi, 0.76rem);
+  line-height: 1.4;
+}
+
+/* Clickable over the whole card, in front of every layer so taps always reach it. */
+.bcard3d-flip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  cursor: pointer;
+  transform: translateZ(60px) scale(0.94);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bcard3d-flip:focus-visible {
+  outline: none;
+}
+
+.bcard3d:has(.bcard3d-flip:focus-visible) .bcard3d-surface {
+  box-shadow: var(--bc-focus);
+}
+
+/* Shadow on the floor: moves away from the light as the card turns. */
+.bcard3d-shadow {
+  height: 26px;
+  margin: 6px 12% 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.75), transparent 70%);
+  transform: translateX(calc(var(--ry) * -1.4px)) scaleX(calc(1 - var(--rx) * 0.012));
+  transition: transform 0.7s var(--bc-ease);
+}
+
+.bcard3d[data-tilting] .bcard3d-shadow,
+.bcard3d[data-motion] .bcard3d-shadow {
+  transition: transform 0.12s linear;
+}
+
+.bcard3d-hint {
+  margin: 4px 0 20px;
+  color: var(--bc-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Phones without motion access (iPhone): a slow float, so the card still reads as 3D. */
+  @media (hover: none) {
+    .bcard3d:not([data-motion]) .bcard3d-float {
+      animation: bcard3d-float 7s ease-in-out infinite;
+    }
+  }
+
+  @keyframes bcard3d-float {
+    0%,
+    100% {
+      transform: rotateX(8deg) rotateY(-11deg) translateY(0);
+    }
+    50% {
+      transform: rotateX(-4deg) rotateY(10deg) translateY(-6px);
+    }
+  }
+
+  .bcard3d {
+    animation: bcard3d-in 0.9s var(--bc-ease) both;
+  }
+
+  @keyframes bcard3d-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bcard3d-float,
+  .bcard3d-flipper,
+  .bcard3d-tilt {
+    transition: none;
+  }
+}
+
+/* ── Panel below the card ── */
+
+/* 0 → 1 while a mouse is over the panel; registered so the light fades in and out. */
+@property --bc-lit {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.bcard {
+  --bc-lit: 0;
+  position: relative;
+  overflow: hidden;
+  padding-top: 6px;
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      560px circle at var(--bc-sx, 50%) var(--bc-sy, 0%),
+      rgba(69, 200, 245, calc(0.09 * var(--bc-lit))),
+      transparent 62%
+    ),
+    linear-gradient(180deg, rgba(13, 25, 52, 0.7), rgba(8, 15, 33, 0.82));
+  transition: --bc-lit 0.45s ease;
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+
+/* Gradient hairline edge: a 1px ring masked out of a full-size gradient. */
+.bcard[data-lit] {
+  --bc-lit: 1;
+}
+
+.bcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      260px circle at var(--bc-sx, 50%) var(--bc-sy, 0%),
+      rgba(143, 228, 255, calc(0.9 * var(--bc-lit))),
+      transparent 70%
+    ),
+    linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.28),
+    rgba(255, 255, 255, 0.05) 30%,
+    rgba(255, 255, 255, 0.03) 70%,
+    rgba(69, 200, 245, 0.32)
+  );
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .bcard {
-    animation: bcard-in 0.6s cubic-bezier(0.16, 0.84, 0.36, 1) both;
+    animation: bcard-in 0.7s 0.12s var(--bc-ease) both;
   }
 
   @keyframes bcard-in {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(18px);
     }
   }
 }
@@ -74,77 +509,50 @@ html:has(.bcard-page) body {
   box-shadow: var(--bc-focus);
 }
 
-/* ── Header ── */
-
-.bcard-head {
-  position: relative;
-  padding: 0 24px 4px;
+.bcard-lede {
+  max-width: 34ch;
+  margin: 20px auto 0;
+  padding: 0 20px;
+  color: var(--bc-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
   text-align: center;
 }
 
-.bcard-cover {
-  height: 104px;
-  margin: 0 -24px;
-  background:
-    linear-gradient(180deg, transparent 40%, var(--bc-card-2)),
-    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 22px 22px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 22px 22px,
-    radial-gradient(ellipse 70% 120% at 50% 0%, rgba(84, 205, 246, 0.45), transparent 70%),
-    linear-gradient(155deg, #12306b, #0c1f4a 60%, var(--bc-card-2));
-}
-
-.bcard-logo {
-  display: grid;
-  place-items: center;
-  width: 88px;
-  height: 88px;
-  margin: -52px auto 0;
-  position: relative;
-  border: 1px solid var(--bc-line-strong);
-  border-radius: 24px;
-  background: linear-gradient(160deg, #0f1d3a, #070c18);
-  box-shadow:
-    0 18px 40px -18px rgba(47, 123, 255, 0.8),
-    0 0 0 6px var(--bc-card-2);
-}
-
-.bcard-logo img {
-  width: 46px;
-  height: auto;
-}
-
+/* Section label in the site's eyebrow style. */
 .bcard-eyebrow {
-  margin: 18px 0 6px;
-  color: var(--bc-cyan);
-  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 20px 0;
+  color: #8fe4ff;
+  font-family: var(--font-sora), sans-serif;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
 }
 
-.bcard-head h1 {
-  margin: 0;
-  color: var(--bc-heading);
-  font-size: clamp(1.7rem, 7vw, 2rem);
-  line-height: 1.1;
+.bcard-eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
 }
 
-.bcard-tagline {
-  margin: 8px 0 0;
-  color: var(--bc-text);
-  font-size: 0.95rem;
-  font-weight: 500;
+.bcard-eyebrow--center {
+  justify-content: center;
+  margin: 0 0 10px;
 }
 
-.bcard-lede {
-  max-width: 32ch;
-  margin: 10px auto 0;
-  color: var(--bc-muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
+.bcard-eyebrow--center::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
 }
 
-/* ── Save contact ── */
+/* ── Save contact: a raised key that presses down ── */
 
 .bcard-save {
   display: flex;
@@ -152,7 +560,7 @@ html:has(.bcard-page) body {
   justify-content: center;
   gap: 10px;
   min-height: 54px;
-  margin: 22px 20px 0;
+  margin: 18px 20px 0;
   border-radius: 16px;
   background: var(--bc-grad);
   color: #fff;
@@ -160,29 +568,67 @@ html:has(.bcard-page) body {
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  box-shadow: 0 14px 32px -12px rgba(47, 123, 255, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 5px 0 #173f9e,
+    0 16px 30px -10px rgba(47, 123, 255, 0.75);
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
     filter 0.2s ease;
 }
 
 .bcard-save:hover {
   filter: brightness(1.08);
-  box-shadow: 0 18px 40px -12px rgba(47, 123, 255, 0.9);
+}
+
+/* A sweep of light across the key on hover. */
+.bcard-save {
+  position: relative;
+  overflow: hidden;
+}
+
+.bcard-save::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bcard-save::after {
+    transition: transform 0.9s var(--bc-ease);
+  }
+
+  .bcard-save:hover::after {
+    transform: translateX(110%);
+  }
 }
 
 .bcard-save:active {
-  transform: scale(0.985);
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 1px 0 #173f9e,
+    0 8px 18px -10px rgba(47, 123, 255, 0.75);
 }
 
-/* ── Quick actions ── */
+.bcard .bcard-save:focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 5px 0 #173f9e,
+    var(--bc-focus);
+}
+
+/* ── Quick actions: raised tiles ── */
 
 .bcard-actions {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin: 12px 20px 0;
+  margin: 16px 20px 0;
 }
 
 .bcard-actions a {
@@ -192,23 +638,39 @@ html:has(.bcard-page) body {
   padding: 14px 4px 12px;
   border: 1px solid var(--bc-line);
   border-radius: 16px;
-  background: var(--bc-tile);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
   color: var(--bc-text);
   font-size: 0.76rem;
   font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 0 rgba(0, 0, 0, 0.45),
+    0 10px 18px -10px rgba(0, 0, 0, 0.6);
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
-    transform 0.2s ease;
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.bcard-actions a:hover {
-  background: var(--bc-tile-hover);
-  border-color: var(--bc-line-strong);
+@media (hover: hover) {
+  .bcard-actions a:hover {
+    border-color: rgba(69, 200, 245, 0.32);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+    transform: translateY(-3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 7px 0 rgba(0, 0, 0, 0.45),
+      0 18px 26px -12px rgba(47, 123, 255, 0.45);
+  }
 }
 
 .bcard-actions a:active {
-  transform: scale(0.97);
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 0 rgba(0, 0, 0, 0.45),
+    0 4px 10px -8px rgba(0, 0, 0, 0.6);
 }
 
 .bcard-action-icon {
@@ -217,12 +679,29 @@ html:has(.bcard-page) body {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgba(69, 200, 245, 0.12);
+  background: radial-gradient(circle at 35% 30%, rgba(69, 200, 245, 0.3), rgba(69, 200, 245, 0.08) 70%);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.25);
   color: var(--bc-cyan);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .bcard-action-icon {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @media (hover: hover) {
+    .bcard-actions a:hover .bcard-action-icon {
+      transform: scale(1.12) rotate(-8deg);
+    }
+  }
+
+  .bcard-actions a:active .bcard-action-icon {
+    transform: scale(0.92);
+  }
+}
+
 .bcard-action-icon--wa {
-  background: rgba(37, 211, 102, 0.14);
+  background: radial-gradient(circle at 35% 30%, rgba(61, 220, 132, 0.32), rgba(37, 211, 102, 0.08) 70%);
   color: #3ddc84;
 }
 
@@ -235,53 +714,150 @@ html:has(.bcard-page) body {
 /* ── Details ── */
 
 .bcard-details {
-  margin: 20px 20px 0;
+  margin: 12px 20px 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
   border: 1px solid var(--bc-line);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.02);
 }
 
+.bcard-details li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  transition: background 0.2s ease;
+}
+
 .bcard-details li + li {
   border-top: 1px solid var(--bc-line);
 }
 
+@media (hover: hover) {
+  .bcard-details li:hover {
+    background: rgba(255, 255, 255, 0.035);
+  }
+
+  .bcard-details li:hover .bcard-detail-icon {
+    background: rgba(47, 123, 255, 0.28);
+    box-shadow:
+      0 0 0 1px rgba(69, 200, 245, 0.35),
+      0 0 18px rgba(69, 200, 245, 0.28);
+    color: #8fe4ff;
+  }
+
+  .bcard-copy:hover {
+    border-color: rgba(69, 200, 245, 0.4);
+    background: rgba(69, 200, 245, 0.1);
+    color: var(--bc-cyan);
+  }
+
+  .bcard-social a:hover {
+    background: var(--bc-tile-hover);
+    border-color: rgba(69, 200, 245, 0.32);
+    transform: translateY(-2px);
+  }
+}
+
 .bcard-details a,
 .bcard-details li > div {
+  position: relative;
   display: flex;
+  flex: 1;
   align-items: flex-start;
-  gap: 14px;
-  padding: 13px 14px;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 12px 13px 14px;
+  overflow: hidden;
   color: var(--bc-text);
   font-size: 0.92rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.bcard-details li:first-child a {
-  border-radius: 17px 17px 0 0;
+/* The list clips its corners, so links show focus inside their row. */
+.bcard .bcard-details a:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--bc-cyan);
 }
 
-.bcard-details li:last-child > * {
-  border-radius: 0 0 17px 17px;
+.bcard-detail-icon {
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    color 0.25s ease;
 }
 
-.bcard-details a {
-  transition: background 0.2s ease;
+/* Copy a detail: a small key at the end of its row. */
+.bcard-copy {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 10px;
+  padding: 0;
+  border: 1px solid var(--bc-line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--bc-muted);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
 }
 
-.bcard-details a:hover {
-  background: rgba(255, 255, 255, 0.04);
+.bcard-copy:active {
+  transform: scale(0.9);
+}
+
+.bcard-copy[data-state="copied"] {
+  border-color: rgba(61, 220, 132, 0.5);
+  background: rgba(61, 220, 132, 0.12);
+  color: #3ddc84;
+}
+
+/* "Copied" tag that slides out to the left of the key. */
+.bcard-copy-tag {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #3ddc84;
+  color: #04210f;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s var(--bc-ease);
+}
+
+.bcard-copy[data-state="failed"] .bcard-copy-tag {
+  background: #ffb4a8;
+  color: #3a0b05;
+}
+
+.bcard-copy:not([data-state="idle"]) .bcard-copy-tag {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
 .bcard-details small {
   display: block;
   margin-bottom: 1px;
   color: var(--bc-muted);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -323,19 +899,20 @@ html:has(.bcard-page) body {
   font-weight: 600;
   transition:
     background 0.2s ease,
-    border-color 0.2s ease;
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
-.bcard-social a:hover {
-  background: var(--bc-tile-hover);
-  border-color: var(--bc-line-strong);
+
+.bcard-social a:active {
+  transform: translateY(0) scale(0.97);
 }
 
 /* ── Share ── */
 
 .bcard-share {
   margin: 22px 20px 0;
-  padding: 22px 18px 18px;
+  padding: 20px 18px 18px;
   border: 1px solid var(--bc-line);
   border-radius: 20px;
   background:
@@ -345,49 +922,15 @@ html:has(.bcard-page) body {
 }
 
 .bcard-share h2 {
-  margin: 0 0 16px;
+  margin: 0;
   color: var(--bc-heading);
-  font-size: 1.05rem;
-}
-
-.bcard-qr {
-  position: relative;
-  width: min(208px, 70%);
-  margin: 0 auto;
-  padding: 14px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 18px 40px -22px rgba(69, 200, 245, 0.6);
-}
-
-.bcard-qr-code svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.bcard-qr-logo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  width: 23%;
-  aspect-ratio: 1;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 0 0 3px #fff;
-  transform: translate(-50%, -50%);
-}
-
-.bcard-qr-logo img {
-  width: 58%;
-  height: auto;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
 }
 
 .bcard-share-hint {
-  margin: 14px auto 0;
-  max-width: 30ch;
+  margin: 8px auto 0;
+  max-width: 32ch;
   color: var(--bc-muted);
   font-size: 0.84rem;
   line-height: 1.45;
@@ -415,19 +958,40 @@ html:has(.bcard-page) body {
   padding: 0 16px;
   border: 1px solid var(--bc-line-strong);
   border-radius: 14px;
-  background: var(--bc-tile);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
   color: var(--bc-text);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 rgba(0, 0, 0, 0.45);
   transition:
     background 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .bcard-btn:hover {
-  background: var(--bc-tile-hover);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+}
+
+.bcard-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.bcard-btn--wide {
+  flex-basis: 100%;
+  border-color: rgba(69, 200, 245, 0.35);
+  color: #fff;
+}
+
+.bcard-btn--wide svg {
+  color: var(--bc-cyan);
 }
 
 .bcard-share-status {
@@ -461,4 +1025,210 @@ html:has(.bcard-page) body {
 
 .bcard-foot a:hover {
   color: var(--bc-text);
+}
+
+/* ── Interaction: a glow under the mouse inside each control, and a ripple on every press ── */
+
+.bcard-save,
+.bcard-actions a,
+.bcard-btn,
+.bcard-social a {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.bcard-save::before,
+.bcard-actions a::before,
+.bcard-details li::before,
+.bcard-btn::before,
+.bcard-social a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    140px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(143, 228, 255, 0.2),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.bcard-save::before {
+  background: radial-gradient(
+    180px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.28),
+    transparent 70%
+  );
+}
+
+@media (hover: hover) {
+  .bcard-save:hover::before,
+  .bcard-actions a:hover::before,
+  .bcard-details li:hover::before,
+  .bcard-btn:hover::before,
+  .bcard-social a:hover::before {
+    opacity: 1;
+  }
+}
+
+.bcard-ripple {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(143, 228, 255, 0.3);
+  pointer-events: none;
+  transform: scale(0);
+  animation: bcard-ripple 0.65s ease-out forwards;
+}
+
+.bcard-save .bcard-ripple {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+@keyframes bcard-ripple {
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* ── Live open / closed badge in the hours row ── */
+
+.bcard-open {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 24px;
+  margin-top: 8px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.bcard-open[data-state="pending"] {
+  padding: 0;
+}
+
+.bcard-open[data-state="open"] {
+  background: rgba(61, 220, 132, 0.12);
+  color: #5ee6a0;
+}
+
+.bcard-open[data-state="soon"] {
+  background: rgba(255, 196, 77, 0.13);
+  color: #ffd27a;
+}
+
+.bcard-open[data-state="closed"] {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--bc-muted);
+}
+
+.bcard-open-dot {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.bcard-open-local {
+  display: block;
+  margin-top: 6px;
+  color: var(--bc-muted);
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bcard-open[data-state="open"] .bcard-open-dot::after,
+  .bcard-open[data-state="soon"] .bcard-open-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: currentColor;
+    animation: bcard-pulse 1.8s ease-out infinite;
+  }
+
+  @keyframes bcard-pulse {
+    to {
+      opacity: 0;
+      transform: scale(3);
+    }
+  }
+
+  /* The panel's sections rise in one after another. */
+  /* Backwards fill only, so the finished animation never holds back hover or press motion. */
+  .bcard > * {
+    animation: bcard-rise 0.6s var(--bc-ease) backwards;
+    animation-delay: calc(0.25s + var(--bc-i, 0) * 70ms);
+  }
+
+  .bcard > :nth-child(2) {
+    --bc-i: 1;
+  }
+
+  .bcard > :nth-child(3) {
+    --bc-i: 2;
+  }
+
+  .bcard > :nth-child(4) {
+    --bc-i: 3;
+  }
+
+  .bcard > :nth-child(5) {
+    --bc-i: 4;
+  }
+
+  .bcard > :nth-child(6) {
+    --bc-i: 5;
+  }
+
+  .bcard > :nth-child(n + 7) {
+    --bc-i: 6;
+  }
+
+  @keyframes bcard-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+
+/* ── The site cursor (components/Cursor.tsx) in its dark-theme colours: the card is always dark ── */
+
+.bcard-cursor {
+  --cursor-dot: #ffffff;
+  --cursor-ring: rgba(255, 255, 255, 0.55);
+  --cursor-ring-hover: rgba(69, 200, 245, 0.85);
+  /* Blending would tie the cursor to the page's layer, so it slid with the page while the browser
+     scrolled; white already reads on this dark page. */
+  --cursor-blend: normal;
+}
+
+/* Own GPU layer: stays under the pointer while the page scrolls beneath it. */
+.bcard-cursor .cursor-dot,
+.bcard-cursor .cursor-ring {
+  will-change: transform;
+}
+
+.bcard-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

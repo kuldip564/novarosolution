@@ -19,6 +19,7 @@ export function Cursor() {
     let rx = 0;
     let ry = 0;
     let frame = 0;
+    let scrollCheck = 0;
 
     const onMove = (event: MouseEvent) => {
       mx = event.clientX;
@@ -46,14 +47,28 @@ export function Cursor() {
       }
     };
 
+    // Browsers hold back hover events while a page scrolls under a still pointer, so check
+    // what is under the pointer once per frame of scrolling instead.
+    const onScroll = () => {
+      if (scrollCheck) return;
+      scrollCheck = requestAnimationFrame(() => {
+        scrollCheck = 0;
+        const under = document.elementFromPoint(mx, my);
+        ring.classList.toggle("hover", Boolean(under?.closest(INTERACTIVE_SELECTOR)));
+      });
+    };
+
     document.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("mouseover", onEnter);
     document.addEventListener("mouseout", onLeave);
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
 
     frame = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(scrollCheck);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseover", onEnter);
       document.removeEventListener("mouseout", onLeave);

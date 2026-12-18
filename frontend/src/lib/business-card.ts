@@ -1,5 +1,6 @@
 import { site } from "./site-data";
 import { siteBaseUrl } from "./site-metadata";
+import { openingHoursSpecification } from "./structured-data";
 
 /**
  * The digital business card at /card. Everything comes from site-data.ts, so the card, the
@@ -40,6 +41,34 @@ export function cardAddressLines(): [string, string] {
     site.geo.streetAddress,
     `${site.geo.addressLocality}, ${site.geo.addressRegion} ${site.geo.postalCode}, India`,
   ];
+}
+
+/** Studio hours for the card's live open-now badge: days 0 (Sunday)–6, minutes after midnight. */
+export type StudioHours = { days: number[]; opens: number; closes: number; utcOffset: number };
+
+const DAY_INDEX: Record<string, number> = {
+  Sunday: 0,
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+};
+
+/** The same hours as the site's structured data, in IST (UTC+5:30, no daylight saving). */
+export function studioHours(): StudioHours {
+  const spec = openingHoursSpecification();
+  const minutes = (time: string) => {
+    const [hours, mins] = time.split(":").map(Number);
+    return hours * 60 + mins;
+  };
+  return {
+    days: spec.dayOfWeek.map((day) => DAY_INDEX[day]),
+    opens: minutes(spec.opens),
+    closes: minutes(spec.closes),
+    utcOffset: 330,
+  };
 }
 
 export type CardSocial = { id: "linkedin" | "instagram" | "x" | "github"; label: string; href: string };
